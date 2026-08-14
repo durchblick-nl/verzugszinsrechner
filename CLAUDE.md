@@ -158,7 +158,7 @@ Der Schuldner gerät in Verzug:
 
 ## Deployment
 
-Statische Seite, gehostet via Cloudflare Pages oder ähnlich.
+Statische Seite, gehostet via Coolify.
 
 Kein Build-Prozess nötig - direkt HTML/CSS/JS.
 
