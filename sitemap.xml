@@ -42,4 +42,24 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/mahnrechner.html"/>
     </url>
 
+    <!-- German MWST calculator -->
+    <url>
+        <loc>https://verzugszinsrechner.ch/de/mwst.html</loc>
+        <lastmod>2025-11-23</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/mwst.html"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/mwst.html"/>
+    </url>
+
+    <!-- French VAT calculator -->
+    <url>
+        <loc>https://verzugszinsrechner.ch/fr/mwst.html</loc>
+        <lastmod>2025-11-23</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.8</priority>
+        <xhtml:link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/mwst.html"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/mwst.html"/>
+    </url>
+
 </urlset>
