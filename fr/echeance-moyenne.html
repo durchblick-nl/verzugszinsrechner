@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculer l’échéance moyenne – plusieurs créances et intérêts</title>
+    <meta name="description" content="Calculez l’échéance moyenne pondérée de plusieurs créances, avec contrôle exact des intérêts, calcul transparent et PDF.">
+    <meta name="keywords" content="échéance moyenne, échéance pondérée, plusieurs créances, intérêts moratoires, ATF 131 III 12">
+    <meta name="author" content="Durchblick Consultancy BV">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="canonical" href="https://verzugszinsrechner.ch/fr/echeance-moyenne.html">
+    <link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/mittlerer-verfall.html">
+    <link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/echeance-moyenne.html">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://verzugszinsrechner.ch/fr/echeance-moyenne.html">
+    <meta property="og:title" content="Échéance moyenne – calcul transparent de plusieurs créances">
+    <meta property="og:description" content="Échéance pondérée, contrôle exact des intérêts individuels et calcul complet.">
+    <meta property="og:image" content="https://verzugszinsrechner.ch/images/og-zins-fr.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Calculateur d’échéance moyenne",
+        "url": "https://verzugszinsrechner.ch/fr/echeance-moyenne.html",
+        "applicationCategory": "LegalService",
+        "operatingSystem": "Web",
+        "inLanguage": "fr-CH",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" }
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Economica:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20260817-2">
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <button type="button" class="dark-mode-toggle" aria-label="Changer le mode sombre" onclick="DarkMode.toggle()"><i class="fas fa-moon" aria-hidden="true"></i></button>
+            <div class="language-switcher">
+                <a href="../de/mittlerer-verfall.html" class="lang-btn">DE</a>
+                <a href="../fr/echeance-moyenne.html" class="lang-btn active">FR</a>
+            </div>
+        </div>
+
+        <h1><img src="../favicon.svg" alt="" class="title-icon">Échéance moyenne</h1>
+
+        <nav class="tool-nav" aria-label="Calculateurs">
+            <a href="../fr/">Intérêts moratoires</a>
+            <a href="../fr/echeance-moyenne.html" class="active" aria-current="page">Échéance moyenne</a>
+            <a href="../fr/mahnrechner.html">Frais de rappel</a>
+        </nav>
+
+        <div class="calculator-intro"><p>Lorsque plusieurs créances naissent à des dates différentes, l’échéance moyenne les regroupe en un début des intérêts pondéré par leur montant. Ce calculateur vérifie aussi le résultat en calculant chaque créance séparément.</p></div>
+
+        <div class="steps-container">
+            <div class="step-card"><div class="step-icon"><i class="fas fa-list-ol"></i><div class="step-number">1</div></div><div class="step-content"><h3>Saisir les créances</h3><p>Indiquez le montant et le début effectif des intérêts de chaque créance.</p></div></div>
+            <div class="step-card"><div class="step-icon"><i class="fas fa-scale-balanced"></i><div class="step-number">2</div></div><div class="step-content"><h3>Pondérer les montants</h3><p>Une créance élevée influence davantage l’échéance moyenne qu’une petite créance.</p></div></div>
+            <div class="step-card"><div class="step-icon"><i class="fas fa-check-double"></i><div class="step-number">3</div></div><div class="step-content"><h3>Contrôler le résultat</h3><p>Comparez le calcul simplifié avec la somme exacte des intérêts individuels.</p></div></div>
+        </div>
+
+        <div class="calculator-card">
+            <form id="meanDueDateForm">
+                <div class="claim-list-header">
+                    <h2>Créances individuelles</h2>
+                    <button type="button" id="addClaim" class="add-claim"><i class="fas fa-plus" aria-hidden="true"></i> Ajouter une créance</button>
+                </div>
+                <div class="info-alert"><strong>Quelle date faut-il saisir ?</strong> Indiquez le jour à partir duquel les intérêts de la position doivent effectivement courir. En cas de mise en demeure, il ne s’agit pas nécessairement de la date de facture ou d’échéance. Les art. 102 et 105 CO doivent notamment être examinés.</div>
+                <div id="claimRows"></div>
+
+                <div class="mean-options">
+                    <div class="form-group">
+                        <label for="meanEndDate" class="required">Date de calcul <span class="info-tooltip"><span class="info-icon">?</span><span class="tooltip-content">Les intérêts individuels et simplifiés sont calculés jusqu’à cette date.</span></span></label>
+                        <input type="date" id="meanEndDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="meanRateType">Taux d’intérêt <span class="info-tooltip"><span class="info-icon">?</span><span class="tooltip-content">Le taux légal est en principe de 5% par an. Des règles contractuelles ou légales particulières peuvent s’appliquer.</span></span></label>
+                        <select id="meanRateType"><option value="5">Taux légal : 5% p.a.</option><option value="custom">Autre taux</option></select>
+                    </div>
+                </div>
+                <div class="form-group" id="meanCustomRateGroup" hidden>
+                    <label for="meanCustomRate" class="required">Taux (% p.a.)</label>
+                    <input type="number" id="meanCustomRate" min="0" max="100" step="0.01" placeholder="p. ex. 3.5">
+                </div>
+
+                <div class="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> L’échéance moyenne est une simplification. Son admissibilité dans le rapport juridique concret et le début de la demeure doivent être vérifiés séparément.</div>
+                <button type="submit" class="mean-submit">Calculer l’échéance moyenne et les intérêts</button>
+            </form>
+
+            <div id="meanResult" class="result" hidden>
+                <div class="result-actions">
+                    <button type="button" onclick="exportMeanDueDatePDF()" class="print-button"><i class="fas fa-file-pdf" aria-hidden="true"></i> Justificatif PDF</button>
+                    <button type="button" onclick="continueWithMeanDate()" class="btn btn-secondary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Ouvrir dans le calculateur d’intérêts</button>
+                </div>
+                <div class="result-summary"></div>
+                <div class="calculation-proof"></div>
+            </div>
+        </div>
+
+        <div class="info-cards-container">
+            <div class="info-step-card highlight"><div class="step-icon"><i class="fas fa-calculator"></i></div><div class="step-content"><h3>Formule utilisée</h3><p>À partir du premier début des intérêts, le calcul détermine l’écart en jours de chaque créance :</p><p><strong>Somme (montant × écart en jours) ÷ capital total</strong></p><p>L’écart est arrondi au jour civil le plus proche, puis les intérêts sont calculés selon Actual/Actual.</p></div></div>
+            <div class="info-step-card"><div class="step-icon"><i class="fas fa-scale-balanced"></i></div><div class="step-content"><h3>Montants égaux ou différents</h3><p>Pour des créances régulières de même montant, l’échéance se situe au milieu de la période. Si les montants diffèrent, la date est pondérée en fonction de chacun d’eux.</p></div></div>
+            <div class="info-step-card"><div class="step-icon"><i class="fas fa-magnifying-glass"></i></div><div class="step-content"><h3>Calcul de contrôle exact</h3><p>La variante exacte calcule chaque créance dès son propre début des intérêts. L’arrondi de la date moyenne et les années bissextiles peuvent créer un petit écart.</p></div></div>
+        </div>
+
+        <section class="law-section">
+            <h2>Méthode, bases légales et sources</h2>
+            <p class="law-subtitle">Le calculateur distingue la simplification mathématique de son admissibilité juridique.</p>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://relevancy.bger.ch/cgi-bin/JumpCGI?id=BGE-131-III-12&lang=fr" target="_blank" rel="noopener">ATF 131 III 12, consid. 9.5 <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>Pour un dommage périodique, le Tribunal fédéral admet par simplification une échéance moyenne. Lorsque les montants restent constants, une moyenne temporelle peut être utilisée ; sinon, la date doit être pondérée en fonction du montant du dommage.</p></div>
+            </div>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://www.fedlex.admin.ch/eli/cc/27/317_321_377/fr#art_102" target="_blank" rel="noopener">Art. 102 et 104–105 CO <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>L’art. 102 CO règle la demeure. L’art. 104 CO fixe en principe l’intérêt moratoire à 5% par an. L’art. 105 CO prévoit des règles particulières pour les intérêts, les arrérages et les sommes données. Le calculateur ne détermine pas automatiquement la date juridiquement applicable.</p></div>
+            </div>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://www.estv.admin.ch/fr/controle-tva" target="_blank" rel="noopener">Exemple pratique AFC : contrôle TVA <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>Pour les reprises résultant de périodes fiscales contrôlées, l’AFC applique en règle générale une échéance moyenne comme début du calcul des intérêts. Cette pratique administrative constitue un exemple et non une autorisation générale applicable à toute dette.</p></div>
+            </div>
+
+            <div class="warning"><strong>Limites :</strong> le calculateur ne tient pas compte des paiements partiels, de taux différents par position, de la prescription ou de règles contractuelles individuelles. Dans ces situations, le calcul séparé et l’examen juridique priment.</div>
+        </section>
+
+        <div class="offline-download">
+            <h3>Télécharger la version hors ligne</h3>
+            <p>Le calculateur complet fonctionne localement et ne transmet aucune donnée.</p>
+            <a href="../downloads/mittlerer-verfall-offline-fr.zip" class="download-btn" download><i class="fas fa-download"></i> Télécharger la version hors ligne</a>
+            <p class="file-info">Fichier ZIP · Fonctionne sans Internet</p>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <p><a href="https://durchblick.nl/tools_fr.html" target="_blank" rel="noopener">Durchblick Consultancy BV – Outils juridiques gratuits pour la Suisse</a></p>
+            <p class="footer-disclaimer">Ce calculateur sert uniquement d’orientation. Aucun conseil juridique.</p>
+            <p class="footer-privacy">Tous les calculs sont effectués dans votre navigateur. Aucune donnée utilisateur n’est collectée ni stockée.</p>
+        </div>
+    </footer>
+
+    <script src="../offline-bundle/jspdf.min.js"></script>
+    <script src="../scripts/utils.js?v=20260817"></script>
+    <script src="../scripts/calculations.js?v=20260817"></script>
+    <script src="../scripts/mean-due-date-pdf.js?v=20260817-3"></script>
+    <script src="../scripts/mean-due-date.js?v=20260817-3"></script>
+</body>
+</html>

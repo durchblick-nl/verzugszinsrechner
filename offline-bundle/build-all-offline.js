@@ -27,6 +27,13 @@ const TOOLS = [
         htmlFile: { de: 'de/mahnrechner.html', fr: 'fr/mahnrechner.html' },
         scripts: ['scripts/utils.js', 'scripts/calculations.js', 'scripts/pdf-export.js'],
         title: { de: 'Schweizer Mahnrechner (Offline-Version)', fr: 'Calculateur de rappel suisse (Version hors ligne)' }
+    },
+    {
+        id: 'mittlerer-verfall',
+        name: { de: 'Mittlerer Verfall', fr: 'Échéance moyenne' },
+        htmlFile: { de: 'de/mittlerer-verfall.html', fr: 'fr/echeance-moyenne.html' },
+        scripts: ['scripts/utils.js', 'scripts/calculations.js', 'scripts/mean-due-date-pdf.js', 'scripts/mean-due-date.js'],
+        title: { de: 'Mittlerer Verfall (Offline-Version)', fr: 'Échéance moyenne (Version hors ligne)' }
     }
 ];
 
@@ -107,6 +114,11 @@ function generateFontAwesomeCSS() {
         .fa-edit::before { content: "\\270F"; }
         .fa-download::before { content: "\\2B07"; }
         .fa-print::before { content: "\\1F5A8"; }
+        .fa-list-ol::before { content: "#"; }
+        .fa-scale-balanced::before { content: "\\2696"; }
+        .fa-check-double::before { content: "\\2713\\2713"; }
+        .fa-magnifying-glass::before { content: "\\1F50D"; }
+        .fa-arrow-right::before { content: "\\2192"; }
     `;
 }
 
@@ -216,7 +228,8 @@ ${combinedCSS}
 
         // Remove language switcher and navigation
         bodyContent = bodyContent.replace(/<div class="language-switcher">[\s\S]*?<\/div>\s*<\/div>/gi, '</div>');
-        bodyContent = bodyContent.replace(/<nav class="tool-nav">[\s\S]*?<\/nav>/gi, '');
+        bodyContent = bodyContent.replace(/<nav class="tool-nav"[^>]*>[\s\S]*?<\/nav>/gi, '');
+        bodyContent = bodyContent.replace(/<div class="offline-download">[\s\S]*?<\/div>/gi, '');
 
         // Fix paths
         bodyContent = bodyContent.replace(/href="\.\.\/de\//g, 'href="#');

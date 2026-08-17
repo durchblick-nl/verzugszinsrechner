@@ -11,6 +11,7 @@ Schweizer Verzugszinsrechner nach OR Art. 104-106. Bilingual (DE/FR), keine Back
 | Tool | Beschreibung | Link |
 |------|--------------|------|
 | **Verzugszinsrechner** | Verzugszinsen nach OR Art. 104 | [verzugszinsrechner.ch/de/](https://verzugszinsrechner.ch/de/) |
+| **Mittlerer Verfall** | Gewichteter Zinsbeginn für mehrere Forderungen | [verzugszinsrechner.ch/de/mittlerer-verfall.html](https://verzugszinsrechner.ch/de/mittlerer-verfall.html) |
 | **Mahnrechner** | Mahnkosten und Inkassogebühren | [verzugszinsrechner.ch/de/mahnrechner.html](https://verzugszinsrechner.ch/de/mahnrechner.html) |
 
 ## Projektstruktur
@@ -20,17 +21,21 @@ verzugszinsrechner/
 ├── index.html              # Spracherkennung → Redirect zu /de/ oder /fr/
 ├── de/
 │   ├── index.html          # Verzugszinsrechner (DE)
-│   └── mahnrechner.html    # Mahnrechner (DE)
+│   ├── mahnrechner.html    # Mahnrechner (DE)
+│   └── mittlerer-verfall.html # Mehrere Forderungen (DE)
 ├── fr/
 │   ├── index.html          # Intérêts moratoires (FR)
-│   └── mahnrechner.html    # Calculateur de rappel (FR)
+│   ├── mahnrechner.html    # Calculateur de rappel (FR)
+│   └── echeance-moyenne.html # Échéance moyenne (FR)
 ├── css/
 │   └── styles.css          # Gemeinsame Styles
 ├── scripts/
 │   ├── calculations.js     # Berechnungslogik
 │   ├── app.js              # UI-Logik
 │   ├── utils.js            # Hilfsfunktionen (Dark Mode, etc.)
-│   └── pdf-export.js       # PDF-Export (jsPDF)
+│   ├── pdf-export.js       # PDF-Export (jsPDF)
+│   ├── mean-due-date.js    # UI mittlerer Verfall
+│   └── mean-due-date-pdf.js # PDF-Nachweis
 ├── downloads/              # Offline-Bundles (ZIP-Dateien)
 ├── offline-bundle/         # Build-Tools für Offline-Versionen
 │   ├── build-all-offline.js  # Build-Script
@@ -57,6 +62,7 @@ cd offline-bundle && node build-all-offline.js
 |------|----|----|
 | Verzugszinsrechner | `verzugszinsrechner-offline-de.zip` | `verzugszinsrechner-offline-fr.zip` |
 | Mahnrechner | `mahnrechner-offline-de.zip` | `mahnrechner-offline-fr.zip` |
+| Mittlerer Verfall | `mittlerer-verfall-offline-de.zip` | `mittlerer-verfall-offline-fr.zip` |
 
 ## Berechnungslogik
 
@@ -68,10 +74,10 @@ cd offline-bundle && node build-all-offline.js
 
 ### Berechnungsmethode
 
-Der Rechner verwendet die **360-Tage-Methode** (kaufmännische Zinsmethode):
+Der Rechner verwendet die **Actual/Actual-Methode**:
 
 ```
-Verzugszins = Kapital × Zinssatz × Tage ÷ 360
+Verzugszins = Kapital × Zinssatz × Actual/Actual-Jahresbruchteil
 ```
 
 ### Zinseszinsverbot (Anatocismus)
@@ -96,9 +102,9 @@ Berechnet zulässige Mahnkosten und zeigt rechtliche Grundlagen:
 
 | Kapital | Zinssatz | Tage | Verzugszins |
 |---------|----------|------|-------------|
-| CHF 10'000 | 5% | 30 | CHF 41.67 |
-| CHF 10'000 | 5% | 90 | CHF 125.00 |
-| CHF 10'000 | 5% | 365 | CHF 506.94 |
+| CHF 10'000 | 5% | 30 (2024) | CHF 40.98 |
+| CHF 10'000 | 5% | 90 (2024) | CHF 122.95 |
+| CHF 10'000 | 5% | volles Jahr 2024 | CHF 500.00 |
 
 ## Wichtige Funktionen
 
@@ -106,7 +112,8 @@ Berechnet zulässige Mahnkosten und zeigt rechtliche Grundlagen:
 
 | Funktion | Beschreibung |
 |----------|--------------|
-| `calculateDefaultInterest()` | Hauptberechnung: Verzugszins nach 360-Tage-Methode |
+| `calculateDefaultInterest()` | Hauptberechnung: Verzugszins nach Actual/Actual |
+| `calculateMeanDueDate()` | Gewichteter Verfalltag plus exakte Einzelzins-Kontrolle |
 | `calculateCompoundInterest()` | Zinseszins (nur für Spezialfälle, da meist verboten) |
 | `formatCHF()` | Formatiert Betrag als CHF |
 | `formatNumber()` | Schweizer Zahlenformatierung |
@@ -133,11 +140,12 @@ PDF-Export-Funktionalität (jsPDF):
 node test.js
 ```
 
-Erwartet: 19/19 Tests bestanden
+Testet den Verzugszins und den gewichteten mittleren Verfall.
 
 Testet:
 - Grundlegende Zinsberechnung
-- 360-Tage-Methode
+- Actual/Actual-Methode
+- Gewichtung gleicher und unterschiedlicher Forderungen
 - Validierung (negative Beträge, ungültige Daten)
 - Formatierungsfunktionen
 - Rundung auf Rappen

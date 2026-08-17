@@ -69,6 +69,93 @@ function daysBetweenCalendarDates(startDate, endDate) {
     return Math.floor((endUtc - startUtc) / (24 * 60 * 60 * 1000));
 }
 
+function addCalendarDays(date, days) {
+    return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+}
+
+/**
+ * Calculate a weighted mean due date and compare it with the exact interest
+ * obtained by calculating every claim separately.
+ *
+ * The date is weighted by claim amount. This matches the approach described
+ * by the Federal Supreme Court for varying periodic losses (BGE 131 III 12,
+ * E. 9.5). The interest comparison uses this calculator's Actual/Actual method.
+ */
+function calculateMeanDueDate(claims, endDate, interestRate = 5) {
+    if (!Array.isArray(claims) || claims.length < 2) {
+        return { error: 'At least two claims are required' };
+    }
+    if (!(endDate instanceof Date) || Number.isNaN(endDate.getTime())) {
+        return { error: 'A valid calculation date is required' };
+    }
+    if (!Number.isFinite(interestRate) || interestRate < 0) {
+        return { error: 'Interest rate must be zero or positive' };
+    }
+
+    const normalizedClaims = [];
+    for (const claim of claims) {
+        const amount = Number(claim.amount);
+        const startDate = claim.startDate;
+        if (!Number.isFinite(amount) || amount <= 0) {
+            return { error: 'Every claim amount must be positive' };
+        }
+        if (!(startDate instanceof Date) || Number.isNaN(startDate.getTime())) {
+            return { error: 'Every claim needs a valid start date' };
+        }
+        if (startDate >= endDate) {
+            return { error: 'Every claim start date must be before the calculation date' };
+        }
+        normalizedClaims.push({ amount, startDate });
+    }
+
+    const referenceDate = normalizedClaims.reduce((earliest, claim) =>
+        claim.startDate < earliest ? claim.startDate : earliest,
+    normalizedClaims[0].startDate);
+    const totalPrincipal = normalizedClaims.reduce((sum, claim) => sum + claim.amount, 0);
+    const weightedDayOffset = normalizedClaims.reduce((sum, claim) =>
+        sum + claim.amount * daysBetweenCalendarDates(referenceDate, claim.startDate), 0
+    ) / totalPrincipal;
+    const roundedDayOffset = Math.round(weightedDayOffset);
+    const meanDate = addCalendarDays(referenceDate, roundedDayOffset);
+
+    const items = normalizedClaims.map((claim, index) => {
+        const calculation = calculateDefaultInterest(
+            claim.amount,
+            claim.startDate,
+            endDate,
+            interestRate
+        );
+        return {
+            index: index + 1,
+            amount: claim.amount,
+            startDate: claim.startDate,
+            days: calculation.days,
+            interest: calculation.interest
+        };
+    });
+
+    const exactInterest = Math.round(items.reduce((sum, item) => sum + item.interest, 0) * 100) / 100;
+    const meanCalculation = calculateDefaultInterest(totalPrincipal, meanDate, endDate, interestRate);
+    const difference = Math.round((meanCalculation.interest - exactInterest) * 100) / 100;
+
+    return {
+        claims: items,
+        totalPrincipal: Math.round(totalPrincipal * 100) / 100,
+        referenceDate,
+        weightedDayOffset,
+        roundedDayOffset,
+        meanDate,
+        endDate,
+        interestRate,
+        exactInterest,
+        meanInterest: meanCalculation.interest,
+        difference,
+        exactTotal: Math.round((totalPrincipal + exactInterest) * 100) / 100,
+        meanTotal: meanCalculation.total,
+        method: 'amount-weighted-calendar-days/actual-actual-interest'
+    };
+}
+
 /**
  * Calculate compound interest with annual compounding
  * For cases where interest on interest is claimed (Zinseszins)
@@ -143,6 +230,8 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateCompoundInterest,
         calculateActualActualYearFraction,
         daysBetweenCalendarDates,
+        addCalendarDays,
+        calculateMeanDueDate,
         formatCHF,
         formatNumber,
         parseSwissNumber

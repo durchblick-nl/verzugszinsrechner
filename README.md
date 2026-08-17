@@ -16,6 +16,7 @@ Berechne Verzugszinsen und Mahnkosten nach Schweizer Recht.
 | Tool | Beschreibung | Link |
 |------|--------------|------|
 | **Verzugszinsrechner** | Verzugszinsen nach OR Art. 104 | [/de/](https://verzugszinsrechner.ch/de/) |
+| **Mittlerer Verfall** | Mehrere Forderungen gewichten und Einzelzinsen kontrollieren | [/de/mittlerer-verfall.html](https://verzugszinsrechner.ch/de/mittlerer-verfall.html) |
 | **Mahnrechner** | Mahnkosten und Inkassogebühren | [/de/mahnrechner.html](https://verzugszinsrechner.ch/de/mahnrechner.html) |
 
 ### Was ist Verzugszins?
@@ -37,10 +38,10 @@ Der Schuldner gerät in Verzug:
 
 ### Berechnungsmethode
 
-Der Rechner verwendet die **360-Tage-Methode** (kaufmännische Zinsmethode):
+Der Rechner verwendet die **Actual/Actual-Methode**. Jeder Tag wird mit seinem Anteil am jeweiligen Kalenderjahr gewichtet:
 
 ```
-Verzugszins = Kapital × Zinssatz × Tage ÷ 360
+Verzugszins = Kapital × Zinssatz × Actual/Actual-Jahresbruchteil
 ```
 
 ### Zinseszinsverbot
@@ -51,9 +52,9 @@ Gemäss **OR Art. 105 Abs. 3** dürfen auf Verzugszinsen keine weiteren Verzugsz
 
 | Kapital | Zinssatz | Tage | Verzugszins |
 |---------|----------|------|-------------|
-| CHF 10'000 | 5% | 30 | CHF 41.67 |
-| CHF 10'000 | 5% | 90 | CHF 125.00 |
-| CHF 10'000 | 5% | 365 | CHF 506.94 |
+| CHF 10'000 | 5% | 30 (2024) | CHF 40.98 |
+| CHF 10'000 | 5% | 90 (2024) | CHF 122.95 |
+| CHF 10'000 | 5% | volles Jahr 2024 | CHF 500.00 |
 
 ---
 
@@ -69,6 +70,7 @@ Calculez les intérêts moratoires et frais de rappel selon le droit suisse.
 | Outil | Description | Lien |
 |-------|-------------|------|
 | **Intérêts moratoires** | Intérêts selon CO art. 104 | [/fr/](https://verzugszinsrechner.ch/fr/) |
+| **Échéance moyenne** | Pondération de plusieurs créances avec contrôle exact | [/fr/echeance-moyenne.html](https://verzugszinsrechner.ch/fr/echeance-moyenne.html) |
 | **Calculateur de rappel** | Frais de rappel et d'encaissement | [/fr/mahnrechner.html](https://verzugszinsrechner.ch/fr/mahnrechner.html) |
 
 ### Qu'est-ce que l'intérêt moratoire?
@@ -90,10 +92,10 @@ Le débiteur est en demeure:
 
 ### Méthode de calcul
 
-Le calculateur utilise la **méthode des 360 jours** (méthode commerciale):
+Le calculateur utilise la **méthode Actual/Actual**. Chaque jour est pondéré selon sa part de l'année civile concernée:
 
 ```
-Intérêt = Capital × Taux × Jours ÷ 360
+Intérêt = Capital × Taux × fraction annuelle Actual/Actual
 ```
 
 ### Interdiction de l'anatocisme
@@ -104,9 +106,9 @@ Selon **CO art. 105 al. 3**, il n'est pas dû d'intérêts moratoires sur les in
 
 | Capital | Taux | Jours | Intérêts |
 |---------|------|-------|----------|
-| CHF 10'000 | 5% | 30 | CHF 41.67 |
-| CHF 10'000 | 5% | 90 | CHF 125.00 |
-| CHF 10'000 | 5% | 365 | CHF 506.94 |
+| CHF 10'000 | 5% | 30 (2024) | CHF 40.98 |
+| CHF 10'000 | 5% | 90 (2024) | CHF 122.95 |
+| CHF 10'000 | 5% | année civile 2024 | CHF 500.00 |
 
 ---
 
@@ -117,15 +119,19 @@ verzugszinsrechner/
 ├── index.html           # Spracherkennung / Détection de langue
 ├── de/
 │   ├── index.html       # Verzugszinsrechner (DE)
-│   └── mahnrechner.html # Mahnrechner (DE)
+│   ├── mahnrechner.html # Mahnrechner (DE)
+│   └── mittlerer-verfall.html # Gewichteter mittlerer Verfall
 ├── fr/
 │   ├── index.html       # Intérêts moratoires (FR)
-│   └── mahnrechner.html # Calculateur de rappel (FR)
+│   ├── mahnrechner.html # Calculateur de rappel (FR)
+│   └── echeance-moyenne.html # Échéance moyenne pondérée
 ├── css/styles.css       # Gemeinsame Styles / Styles partagés
 ├── scripts/
 │   ├── calculations.js  # Berechnungslogik / Logique de calcul
 │   ├── app.js           # UI-Logik / Logique UI
-│   └── pdf-export.js    # PDF-Export (jsPDF)
+│   ├── pdf-export.js    # PDF-Export (jsPDF)
+│   ├── mean-due-date.js # UI mittlerer Verfall / échéance moyenne
+│   └── mean-due-date-pdf.js # PDF-Nachweis / justificatif
 ├── images/              # OG-Bilder / Images OG (1200x630)
 └── test.js              # Tests (node test.js)
 ```
@@ -139,7 +145,7 @@ verzugszinsrechner/
 ## Tests
 
 ```bash
-node test.js  # 19/19 Tests bestanden / tests réussis
+node test.js  # Berechnungs- und Validierungstests
 ```
 
 ## Gesetzliche Grundlagen | Base légale

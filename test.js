@@ -6,6 +6,7 @@
 const {
     calculateDefaultInterest,
     calculateCompoundInterest,
+    calculateMeanDueDate,
     formatCHF,
     formatNumber,
     parseSwissNumber
@@ -236,7 +237,46 @@ console.log('\n--- Ergebnisobjekt ---');
     test('Ergebnis enthält principal', result.principal === 10000);
     test('Ergebnis enthält days', result.days === 31);
     test('Ergebnis enthält interestRate', result.interestRate === 5);
-    test('Ergebnis enthält total', result.total === result.principal + result.interest);
+test('Ergebnis enthält total', result.total === result.principal + result.interest);
+}
+
+// --- Mittlerer Verfall ---
+console.log('\n--- Mittlerer Verfall ---');
+
+{
+    const result = calculateMeanDueDate([
+        { amount: 1000, startDate: new Date(2024, 0, 1) },
+        { amount: 1000, startDate: new Date(2024, 0, 31) }
+    ], new Date(2024, 2, 1), 5);
+    test('Gleiche Forderungen: mittlerer Verfall liegt nach 15 Tagen',
+        result.meanDate.getTime() === new Date(2024, 0, 16).getTime());
+    test('Gleiche Forderungen: Mittelwert- und Einzelzins stimmen überein',
+        approxEqual(result.meanInterest, result.exactInterest, 0.011));
+}
+
+{
+    const result = calculateMeanDueDate([
+        { amount: 3000, startDate: new Date(2024, 0, 1) },
+        { amount: 1000, startDate: new Date(2024, 0, 21) }
+    ], new Date(2024, 2, 1), 5);
+    test('Ungleiche Forderungen werden nach Betrag gewichtet',
+        result.meanDate.getTime() === new Date(2024, 0, 6).getTime());
+    test('Gesamtkapital wird korrekt addiert', result.totalPrincipal === 4000);
+}
+
+{
+    const result = calculateMeanDueDate([
+        { amount: 1000, startDate: new Date(2024, 0, 1) }
+    ], new Date(2024, 2, 1), 5);
+    test('Weniger als zwei Forderungen ergibt einen Fehler', result.error !== undefined);
+}
+
+{
+    const result = calculateMeanDueDate([
+        { amount: 1000, startDate: new Date(2024, 0, 1) },
+        { amount: -10, startDate: new Date(2024, 0, 10) }
+    ], new Date(2024, 2, 1), 5);
+    test('Negative Forderung ergibt einen Fehler', result.error !== undefined);
 }
 
 // --- Summary ---

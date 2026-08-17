@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mittlerer Verfall berechnen – mehrere Forderungen und Verzugszins</title>
+    <meta name="description" content="Gewichteten mittleren Verfall für mehrere Forderungen berechnen. Mit exakter Einzelzins-Kontrolle, transparentem Rechenweg und PDF.">
+    <meta name="keywords" content="mittlerer Verfall, gewichteter Verfalltag, mehrere Forderungen, Verzugszins, BGE 131 III 12">
+    <meta name="author" content="Durchblick Consultancy BV">
+    <link rel="icon" type="image/svg+xml" href="../favicon.svg">
+    <link rel="canonical" href="https://verzugszinsrechner.ch/de/mittlerer-verfall.html">
+    <link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/mittlerer-verfall.html">
+    <link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/echeance-moyenne.html">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://verzugszinsrechner.ch/de/mittlerer-verfall.html">
+    <meta property="og:title" content="Mittlerer Verfall – mehrere Forderungen transparent berechnen">
+    <meta property="og:description" content="Gewichteter Verfalltag, exakte Einzelzins-Kontrolle und vollständiger Rechenweg.">
+    <meta property="og:image" content="https://verzugszinsrechner.ch/images/og-zins-de.png">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "Rechner für den mittleren Verfall",
+        "url": "https://verzugszinsrechner.ch/de/mittlerer-verfall.html",
+        "applicationCategory": "LegalService",
+        "operatingSystem": "Web",
+        "inLanguage": "de-CH",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CHF" }
+    }
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Economica:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="../css/styles.css?v=20260817-2">
+</head>
+<body>
+    <div class="container">
+        <div class="header-row">
+            <button type="button" class="dark-mode-toggle" aria-label="Dunkelmodus umschalten" onclick="DarkMode.toggle()">
+                <i class="fas fa-moon" aria-hidden="true"></i>
+            </button>
+            <div class="language-switcher">
+                <a href="../de/mittlerer-verfall.html" class="lang-btn active">DE</a>
+                <a href="../fr/echeance-moyenne.html" class="lang-btn">FR</a>
+            </div>
+        </div>
+
+        <h1><img src="../favicon.svg" alt="" class="title-icon">Mittlerer Verfall</h1>
+
+        <nav class="tool-nav" aria-label="Rechner">
+            <a href="../de/">Verzugszinsrechner</a>
+            <a href="../de/mittlerer-verfall.html" class="active" aria-current="page">Mittlerer Verfall</a>
+            <a href="../de/mahnrechner.html">Mahnrechner</a>
+        </nav>
+
+        <div class="calculator-intro">
+            <p>Mehrere Forderungen entstehen häufig an verschiedenen Tagen. Der mittlere Verfall fasst sie zu einem nach der Forderungshöhe gewichteten Zinsbeginn zusammen. Zur Kontrolle berechnet dieses Werkzeug zusätzlich jede Position einzeln.</p>
+        </div>
+
+        <div class="steps-container">
+            <div class="step-card">
+                <div class="step-icon"><i class="fas fa-list-ol"></i><div class="step-number">1</div></div>
+                <div class="step-content"><h3>Forderungen erfassen</h3><p>Betrag und tatsächlichen Zinsbeginn jeder einzelnen Forderung eingeben.</p></div>
+            </div>
+            <div class="step-card">
+                <div class="step-icon"><i class="fas fa-scale-balanced"></i><div class="step-number">2</div></div>
+                <div class="step-content"><h3>Nach Betrag gewichten</h3><p>Höhere Forderungen beeinflussen den mittleren Verfall stärker als kleinere.</p></div>
+            </div>
+            <div class="step-card">
+                <div class="step-icon"><i class="fas fa-check-double"></i><div class="step-number">3</div></div>
+                <div class="step-content"><h3>Ergebnis kontrollieren</h3><p>Vereinfachten Gesamtzins mit der exakten Summe aller Einzelzinsen vergleichen.</p></div>
+            </div>
+        </div>
+
+        <div class="calculator-card">
+            <form id="meanDueDateForm">
+                <div class="claim-list-header">
+                    <h2>Einzelforderungen</h2>
+                    <button type="button" id="addClaim" class="add-claim"><i class="fas fa-plus" aria-hidden="true"></i> Forderung hinzufügen</button>
+                </div>
+                <div class="info-alert">
+                    <strong>Welches Datum gehört hierhin?</strong> Tragen Sie den Tag ein, ab dem die konkrete Position tatsächlich verzinst werden soll. Bei einer Mahnung ist das nicht zwingend das Rechnungs- oder Fälligkeitsdatum. Massgebend sind insbesondere OR Art. 102 und bei Zinsen oder Renten OR Art. 105.
+                </div>
+                <div id="claimRows"></div>
+
+                <div class="mean-options">
+                    <div class="form-group">
+                        <label for="meanEndDate" class="required">Berechnungsdatum
+                            <span class="info-tooltip"><span class="info-icon">?</span><span class="tooltip-content">Bis zu diesem Datum werden sowohl die Einzelzinsen als auch der vereinfachte Gesamtzins berechnet.</span></span>
+                        </label>
+                        <input type="date" id="meanEndDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="meanRateType">Zinssatz
+                            <span class="info-tooltip"><span class="info-icon">?</span><span class="tooltip-content">Der gesetzliche Verzugszins beträgt grundsätzlich 5% pro Jahr. Vertragliche oder besondere gesetzliche Regeln können abweichen.</span></span>
+                        </label>
+                        <select id="meanRateType">
+                            <option value="5">Gesetzlicher Zinssatz: 5% p.a.</option>
+                            <option value="custom">Anderer Zinssatz</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group" id="meanCustomRateGroup" hidden>
+                    <label for="meanCustomRate" class="required">Zinssatz (% p.a.)</label>
+                    <input type="number" id="meanCustomRate" min="0" max="100" step="0.01" placeholder="z.B. 3.5">
+                </div>
+
+                <div class="warning"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Der mittlere Verfall ist eine Vereinfachung. Ob er im konkreten Rechtsverhältnis verwendet werden darf und wann der Verzug beginnt, muss rechtlich separat geprüft werden.</div>
+                <button type="submit" class="mean-submit">Mittleren Verfall und Zinsen berechnen</button>
+            </form>
+
+            <div id="meanResult" class="result" hidden>
+                <div class="result-actions">
+                    <button type="button" onclick="exportMeanDueDatePDF()" class="print-button"><i class="fas fa-file-pdf" aria-hidden="true"></i> Nachweis als PDF</button>
+                    <button type="button" onclick="continueWithMeanDate()" class="btn btn-secondary"><i class="fas fa-arrow-right" aria-hidden="true"></i> Im Verzugszinsrechner öffnen</button>
+                </div>
+                <div class="result-summary"></div>
+                <div class="calculation-proof"></div>
+            </div>
+        </div>
+
+        <div class="info-cards-container">
+            <div class="info-step-card highlight">
+                <div class="step-icon"><i class="fas fa-calculator"></i></div>
+                <div class="step-content">
+                    <h3>Verwendete Formel</h3>
+                    <p>Ausgehend vom frühesten Zinsbeginn wird für jede Forderung der Tagesabstand berechnet:</p>
+                    <p><strong>Summe (Betrag × Tagesabstand) ÷ Gesamtkapital</strong></p>
+                    <p>Der resultierende Tagesabstand wird auf den nächsten ganzen Kalendertag gerundet. Anschliessend wird der Zins mit Actual/Actual berechnet.</p>
+                </div>
+            </div>
+            <div class="info-step-card">
+                <div class="step-icon"><i class="fas fa-scale-balanced"></i></div>
+                <div class="step-content">
+                    <h3>Gleiche und unterschiedliche Beträge</h3>
+                    <p>Bei gleich hohen, regelmässigen Forderungen liegt der mittlere Verfall zeitlich in der Mitte. Bei unterschiedlichen Beträgen wird das Datum nach der Forderungshöhe gewichtet.</p>
+                </div>
+            </div>
+            <div class="info-step-card">
+                <div class="step-icon"><i class="fas fa-magnifying-glass"></i></div>
+                <div class="step-content">
+                    <h3>Exakte Kontrollrechnung</h3>
+                    <p>Die exakte Variante berechnet jede Forderung ab ihrem eigenen Zinsbeginn. Eine Differenz zur vereinfachten Rechnung kann durch die Rundung des mittleren Datums und Schaltjahre entstehen.</p>
+                </div>
+            </div>
+        </div>
+
+        <section class="law-section">
+            <h2>Methodik, Rechtsgrundlagen und Quellen</h2>
+            <p class="law-subtitle">Der Rechner trennt mathematische Vereinfachung und rechtliche Anwendbarkeit.</p>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://relevancy.bger.ch/cgi-bin/JumpCGI?id=BGE-131-III-12" target="_blank" rel="noopener">BGE 131 III 12, E. 9.5 <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>Das Bundesgericht hält für periodisch anfallenden Schaden aus Praktikabilitätsgründen einen mittleren Verfall für vertretbar. Bleibt die Schadenshöhe konstant, kann ein zeitlicher Mittelwert verwendet werden; andernfalls ist der Verfalltag nach der Schadenshöhe zu gewichten.</p></div>
+            </div>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_102" target="_blank" rel="noopener">OR Art. 102 sowie Art. 104–105 <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>OR Art. 102 regelt den Eintritt des Schuldnerverzugs. OR Art. 104 bestimmt grundsätzlich einen Verzugszins von 5% pro Jahr. Für Zinsen, Renten und geschenkte Summen enthält OR Art. 105 besondere Regeln. Der Rechner entscheidet nicht automatisch, welches Datum rechtlich massgebend ist.</p></div>
+            </div>
+
+            <div class="law-card">
+                <div class="law-header"><h3><a href="https://www.estv.admin.ch/de/mwst-kontrolle" target="_blank" rel="noopener">Praxisbeispiel ESTV: MWST-Kontrolle <i class="fas fa-external-link-alt"></i></a></h3></div>
+                <div class="law-content"><p>Die ESTV verwendet bei Nachbelastungen aus kontrollierten Steuerperioden in der Regel ebenfalls einen mittleren Verfall als Beginn der Verzugszinsberechnung. Diese Verwaltungspraxis ist ein Anwendungsbeispiel und keine allgemeine Freigabe für jedes Schuldverhältnis.</p></div>
+            </div>
+
+            <div class="warning"><strong>Grenzen:</strong> Der Rechner berücksichtigt keine Zahlungen, Teilzahlungen, unterschiedliche Zinssätze pro Position, Verjährungsfragen oder individuelle vertragliche Regeln. Bei solchen Konstellationen ist die exakte Einzelprüfung massgebend.</div>
+        </section>
+
+        <div class="offline-download">
+            <h3>Offline-Version herunterladen</h3>
+            <p>Der vollständige Rechner funktioniert lokal und übermittelt keine Eingaben.</p>
+            <a href="../downloads/mittlerer-verfall-offline-de.zip" class="download-btn" download><i class="fas fa-download"></i> Offline-Version herunterladen</a>
+            <p class="file-info">ZIP-Datei · Funktioniert ohne Internet</p>
+        </div>
+    </div>
+
+    <footer class="site-footer">
+        <div class="footer-content">
+            <p><a href="https://durchblick.nl/tools_de.html" target="_blank" rel="noopener">Durchblick Consultancy BV – Kostenlose Rechtstools für die Schweiz</a></p>
+            <p class="footer-disclaimer">Dieser Rechner dient nur zur Orientierung. Keine Rechtsberatung.</p>
+            <p class="footer-privacy">Alle Berechnungen erfolgen direkt in Ihrem Browser. Es werden keine Nutzerdaten erhoben oder gespeichert.</p>
+        </div>
+    </footer>
+
+    <script src="../offline-bundle/jspdf.min.js"></script>
+    <script src="../scripts/utils.js?v=20260817"></script>
+    <script src="../scripts/calculations.js?v=20260817"></script>
+    <script src="../scripts/mean-due-date-pdf.js?v=20260817-3"></script>
+    <script src="../scripts/mean-due-date.js?v=20260817-3"></script>
+</body>
+</html>
