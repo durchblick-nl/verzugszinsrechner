@@ -12,6 +12,7 @@ Schweizer Verzugszinsrechner nach OR Art. 104-106. Bilingual (DE/FR), keine Back
 |------|--------------|------|
 | **Verzugszinsrechner** | Verzugszinsen nach OR Art. 104 | [verzugszinsrechner.ch/de/](https://verzugszinsrechner.ch/de/) |
 | **Mittlerer Verfall** | Gewichteter Zinsbeginn für mehrere Forderungen | [verzugszinsrechner.ch/de/mittlerer-verfall.html](https://verzugszinsrechner.ch/de/mittlerer-verfall.html) |
+| **Teilzahlungen & Ratenplan** | Zahlungsanrechnung nach OR Art. 85–87 und Monatsraten | [verzugszinsrechner.ch/de/teilzahlungen.html](https://verzugszinsrechner.ch/de/teilzahlungen.html) |
 | **Mahnrechner** | Mahnkosten und Inkassogebühren | [verzugszinsrechner.ch/de/mahnrechner.html](https://verzugszinsrechner.ch/de/mahnrechner.html) |
 
 ## Projektstruktur
@@ -22,11 +23,13 @@ verzugszinsrechner/
 ├── de/
 │   ├── index.html          # Verzugszinsrechner (DE)
 │   ├── mahnrechner.html    # Mahnrechner (DE)
-│   └── mittlerer-verfall.html # Mehrere Forderungen (DE)
+│   ├── mittlerer-verfall.html # Mehrere Forderungen (DE)
+│   └── teilzahlungen.html # Teilzahlungen und Ratenplan (DE)
 ├── fr/
 │   ├── index.html          # Intérêts moratoires (FR)
 │   ├── mahnrechner.html    # Calculateur de rappel (FR)
-│   └── echeance-moyenne.html # Échéance moyenne (FR)
+│   ├── echeance-moyenne.html # Échéance moyenne (FR)
+│   └── paiements-partiels.html # Paiements partiels (FR)
 ├── css/
 │   └── styles.css          # Gemeinsame Styles
 ├── scripts/
@@ -35,7 +38,9 @@ verzugszinsrechner/
 │   ├── utils.js            # Hilfsfunktionen (Dark Mode, etc.)
 │   ├── pdf-export.js       # PDF-Export (jsPDF)
 │   ├── mean-due-date.js    # UI mittlerer Verfall
-│   └── mean-due-date-pdf.js # PDF-Nachweis
+│   ├── mean-due-date-pdf.js # PDF-Nachweis
+│   ├── payment-plan.js      # UI Teilzahlungen und Ratenplan
+│   └── payment-plan-pdf.js  # PDF-Buchungsjournal
 ├── downloads/              # Offline-Bundles (ZIP-Dateien)
 ├── offline-bundle/         # Build-Tools für Offline-Versionen
 │   ├── build-all-offline.js  # Build-Script
@@ -63,6 +68,7 @@ cd offline-bundle && node build-all-offline.js
 | Verzugszinsrechner | `verzugszinsrechner-offline-de.zip` | `verzugszinsrechner-offline-fr.zip` |
 | Mahnrechner | `mahnrechner-offline-de.zip` | `mahnrechner-offline-fr.zip` |
 | Mittlerer Verfall | `mittlerer-verfall-offline-de.zip` | `mittlerer-verfall-offline-fr.zip` |
+| Teilzahlungen & Ratenplan | `teilzahlungen-offline-de.zip` | `teilzahlungen-offline-fr.zip` |
 
 ## Berechnungslogik
 
@@ -71,6 +77,7 @@ cd offline-bundle && node build-all-offline.js
 - **OR Art. 104**: Verzugszins 5% pro Jahr (gesetzlicher Satz)
 - **OR Art. 105**: Weiterer Schaden
 - **OR Art. 102**: Verzug des Schuldners
+- **OR Art. 85–87**: Anrechnung von Zahlungen
 
 ### Berechnungsmethode
 
@@ -114,6 +121,8 @@ Berechnet zulässige Mahnkosten und zeigt rechtliche Grundlagen:
 |----------|--------------|
 | `calculateDefaultInterest()` | Hauptberechnung: Verzugszins nach Actual/Actual |
 | `calculateMeanDueDate()` | Gewichteter Verfalltag plus exakte Einzelzins-Kontrolle |
+| `calculatePaymentLedger()` | Teilzahlungen periodisch auf Kosten, Zinsen und Kapital anrechnen |
+| `calculateInstallmentPlan()` | Monatsrate oder Laufzeit bis zur vollständigen Tilgung berechnen |
 | `calculateCompoundInterest()` | Zinseszins (nur für Spezialfälle, da meist verboten) |
 | `formatCHF()` | Formatiert Betrag als CHF |
 | `formatNumber()` | Schweizer Zahlenformatierung |
@@ -140,7 +149,7 @@ PDF-Export-Funktionalität (jsPDF):
 node test.js
 ```
 
-Testet den Verzugszins und den gewichteten mittleren Verfall.
+Testet Verzugszins, gewichteten mittleren Verfall, Teilzahlungen und Ratenpläne.
 
 Testet:
 - Grundlegende Zinsberechnung

@@ -7,6 +7,8 @@ const {
     calculateDefaultInterest,
     calculateCompoundInterest,
     calculateMeanDueDate,
+    calculatePaymentLedger,
+    calculateInstallmentPlan,
     formatCHF,
     formatNumber,
     parseSwissNumber
@@ -252,6 +254,101 @@ console.log('\n--- Mittlerer Verfall ---');
         result.meanDate.getTime() === new Date(2024, 0, 16).getTime());
     test('Gleiche Forderungen: Mittelwert- und Einzelzins stimmen überein',
         approxEqual(result.meanInterest, result.exactInterest, 0.011));
+}
+
+// --- Teilzahlungen und Ratenplan ---
+console.log('\n--- Teilzahlungen und Ratenplan ---');
+
+{
+    const result = calculatePaymentLedger({
+        principal: 1000,
+        costs: 100,
+        startDate: new Date(2024, 0, 1),
+        endDate: new Date(2024, 1, 1),
+        interestRate: 5,
+        allocationMode: 'costs-interest-principal',
+        payments: [{ amount: 200, date: new Date(2024, 1, 1) }]
+    });
+    test('Art. 85-Modell: Zahlung deckt zuerst Kosten', result.entries[0].allocatedCosts === 100);
+    test('Art. 85-Modell: Zahlung deckt danach Zinsen', result.entries[0].allocatedInterest === 4.23);
+    test('Art. 85-Modell: Rest wird auf Kapital angerechnet', result.entries[0].allocatedPrincipal === 95.77);
+    test('Teilzahlung reduziert das offene Kapital korrekt', result.outstandingPrincipal === 904.23);
+}
+
+{
+    const result = calculatePaymentLedger({
+        principal: 1000,
+        costs: 100,
+        startDate: new Date(2024, 0, 1),
+        endDate: new Date(2024, 1, 1),
+        interestRate: 5,
+        allocationMode: 'principal-first',
+        payments: [{ amount: 200, date: new Date(2024, 1, 1) }]
+    });
+    test('Kapital-zuerst-Modell rechnet Zahlung auf Kapital an', result.entries[0].allocatedPrincipal === 200);
+    test('Kapital-zuerst-Modell lässt Kosten separat offen', result.outstandingCosts === 100);
+    test('Kapital-zuerst-Modell lässt Zinsen separat offen', result.outstandingInterest === 4.23);
+}
+
+{
+    const result = calculatePaymentLedger({
+        principal: 1000,
+        costs: 0,
+        startDate: new Date(2024, 0, 1),
+        endDate: new Date(2024, 2, 1),
+        interestRate: 5,
+        allocationMode: 'costs-interest-principal',
+        payments: [{ amount: 500, date: new Date(2024, 1, 1) }]
+    });
+    test('Nach Teilzahlung wird weiterer Zins nur auf Restkapital berechnet',
+        result.finalPeriod.openingPrincipal === result.entries[0].closingPrincipal);
+    test('Teilzahlungsbuch enthält Schlusszinsperiode', result.finalPeriod.days === 29);
+}
+
+{
+    const result = calculateInstallmentPlan({
+        principal: 1000,
+        costs: 0,
+        startDate: new Date(2025, 0, 1),
+        firstPaymentDate: new Date(2025, 1, 1),
+        interestRate: 5,
+        allocationMode: 'costs-interest-principal',
+        planType: 'payment',
+        paymentAmount: 100
+    });
+    test('Ratenbetrag erzeugt vollständigen Tilgungsplan', !result.error && result.outstandingTotal === 0);
+    test('Letzte Rate wird auf den tatsächlich offenen Betrag reduziert',
+        result.entries.at(-1).payment <= result.paymentAmount);
+}
+
+{
+    const result = calculateInstallmentPlan({
+        principal: 12000,
+        costs: 100,
+        startDate: new Date(2025, 0, 1),
+        firstPaymentDate: new Date(2025, 1, 1),
+        interestRate: 5,
+        allocationMode: 'costs-interest-principal',
+        planType: 'duration',
+        installmentCount: 12
+    });
+    test('Gewünschte Laufzeit berechnet eine Monatsrate', !result.error && result.paymentAmount > 0);
+    test('Laufzeitplan verwendet höchstens die gewünschte Ratenzahl', result.entries.length <= 12);
+    test('Laufzeitplan tilgt die Forderung vollständig', result.outstandingTotal === 0);
+}
+
+{
+    const result = calculateInstallmentPlan({
+        principal: 100000,
+        costs: 0,
+        startDate: new Date(2025, 0, 1),
+        firstPaymentDate: new Date(2025, 1, 1),
+        interestRate: 20,
+        allocationMode: 'costs-interest-principal',
+        planType: 'payment',
+        paymentAmount: 1
+    });
+    test('Zu tiefe Rate wird statt Endlosschleife abgelehnt', result.error !== undefined);
 }
 
 {

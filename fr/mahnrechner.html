@@ -158,6 +158,7 @@
         <nav class="tool-nav">
             <a href="../fr/">Calculateur d'intérêts</a>
             <a href="../fr/echeance-moyenne.html">Échéance moyenne</a>
+            <a href="../fr/paiements-partiels.html">Paiements partiels</a>
             <a href="../fr/mahnrechner.html" class="active">Calculateur de rappels</a>
         </nav>
 
@@ -397,27 +398,7 @@
         <p>Cette impression sert uniquement à titre indicatif. Pas de conseil juridique.</p>
     </div>
 
-    <div id="disclaimerModal" class="modal">
-        <div class="modal-content">
-            <h2>Avis juridique</h2>
-            <div class="disclaimer-text">
-                <p><strong>Exclusion de responsabilité et conditions d'utilisation</strong></p>
-                <p>Durchblick Consultancy BV met ce calculateur de rappels à disposition en tant qu'outil indicatif sans engagement. Malgré un développement soigneux, aucune garantie ne peut être donnée quant à l'exactitude des calculs.</p>
-
-                <p>Il est notamment précisé:</p>
-                <ul>
-                    <li>Le calculateur sert uniquement à titre indicatif et ne remplace pas un conseil juridique.</li>
-                    <li>Les frais de rappel doivent être appropriés et peuvent être contestés.</li>
-                    <li>Durchblick Consultancy BV décline toute responsabilité pour les dommages résultant de l'utilisation.</li>
-                </ul>
-
-                <p>En utilisant ce service, vous acceptez ces conditions.</p>
-            </div>
-            <button onclick="acceptDisclaimer()" class="accept-button">
-                J'ai lu l'avis et j'accepte les conditions
-            </button>
-        </div>
-    </div>
+    <div id="disclaimerModal" class="modal"><div class="modal-content"><h2>Avis juridique</h2><div class="disclaimer-text"><p><strong>Exclusion de responsabilité et conditions d'utilisation</strong></p><p>Durchblick Consultancy BV met ce calculateur d'intérêts moratoires à disposition en tant qu'outil indicatif sans engagement. Malgré un développement soigneux, aucune garantie ne peut être donnée quant à l'exactitude des calculs.</p><p>Il est notamment rappelé que :</p><ul><li>Le calculateur sert uniquement à titre indicatif et ne remplace pas un conseil juridique.</li><li>Pour des calculs contraignants, consultez un avocat.</li><li>Durchblick Consultancy BV décline toute responsabilité pour les dommages résultant de l'utilisation.</li></ul><p>En utilisant ce calculateur, vous acceptez ces conditions.</p></div><button onclick="acceptDisclaimer()" class="accept-button">J'ai lu l'avis et j'accepte les conditions</button></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="../scripts/utils.js"></script>
@@ -640,18 +621,6 @@
                 printResult();
             }
         }
-
-        // Disclaimer modal
-        function acceptDisclaimer() {
-            document.getElementById('disclaimerModal').style.display = 'none';
-            localStorage.setItem('mahnrechner_disclaimer_accepted', 'true');
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!localStorage.getItem('mahnrechner_disclaimer_accepted')) {
-                document.getElementById('disclaimerModal').style.display = 'flex';
-            }
-        });
 
         // Copy result to clipboard
         function copyMahnResult() {

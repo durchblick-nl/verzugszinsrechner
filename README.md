@@ -120,18 +120,22 @@ verzugszinsrechner/
 ├── de/
 │   ├── index.html       # Verzugszinsrechner (DE)
 │   ├── mahnrechner.html # Mahnrechner (DE)
-│   └── mittlerer-verfall.html # Gewichteter mittlerer Verfall
+│   ├── mittlerer-verfall.html # Gewichteter mittlerer Verfall
+│   └── teilzahlungen.html # Teilzahlungen und Ratenplan
 ├── fr/
 │   ├── index.html       # Intérêts moratoires (FR)
 │   ├── mahnrechner.html # Calculateur de rappel (FR)
-│   └── echeance-moyenne.html # Échéance moyenne pondérée
+│   ├── echeance-moyenne.html # Échéance moyenne pondérée
+│   └── paiements-partiels.html # Paiements partiels et mensualités
 ├── css/styles.css       # Gemeinsame Styles / Styles partagés
 ├── scripts/
 │   ├── calculations.js  # Berechnungslogik / Logique de calcul
 │   ├── app.js           # UI-Logik / Logique UI
 │   ├── pdf-export.js    # PDF-Export (jsPDF)
 │   ├── mean-due-date.js # UI mittlerer Verfall / échéance moyenne
-│   └── mean-due-date-pdf.js # PDF-Nachweis / justificatif
+│   ├── mean-due-date-pdf.js # PDF-Nachweis / justificatif
+│   ├── payment-plan.js # Teilzahlungen / paiements partiels
+│   └── payment-plan-pdf.js # PDF-Buchungsjournal / journal PDF
 ├── images/              # OG-Bilder / Images OG (1200x630)
 └── test.js              # Tests (node test.js)
 ```
@@ -153,6 +157,7 @@ node test.js  # Berechnungs- und Validierungstests
 - **OR Art. 104**: Verzugszins / Intérêts moratoires
 - **OR Art. 105**: Weiterer Schaden / Dommage supplémentaire
 - **OR Art. 102**: Verzug des Schuldners / Demeure du débiteur
+- **OR Art. 85–87**: Zahlungsanrechnung / Imputation des paiements
 
 Fedlex-Links:
 - [Art. 104 OR (DE)](https://www.fedlex.admin.ch/eli/cc/27/317_321_377/de#art_104)

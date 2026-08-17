@@ -34,6 +34,13 @@ const TOOLS = [
         htmlFile: { de: 'de/mittlerer-verfall.html', fr: 'fr/echeance-moyenne.html' },
         scripts: ['scripts/utils.js', 'scripts/calculations.js', 'scripts/mean-due-date-pdf.js', 'scripts/mean-due-date.js'],
         title: { de: 'Mittlerer Verfall (Offline-Version)', fr: 'Échéance moyenne (Version hors ligne)' }
+    },
+    {
+        id: 'teilzahlungen',
+        name: { de: 'Teilzahlungen und Ratenplan', fr: 'Paiements partiels et mensualités' },
+        htmlFile: { de: 'de/teilzahlungen.html', fr: 'fr/paiements-partiels.html' },
+        scripts: ['scripts/utils.js', 'scripts/calculations.js', 'scripts/payment-plan-pdf.js', 'scripts/payment-plan.js'],
+        title: { de: 'Teilzahlungen und Ratenplan (Offline-Version)', fr: 'Paiements partiels et mensualités (Version hors ligne)' }
     }
 ];
 

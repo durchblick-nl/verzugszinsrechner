@@ -81,4 +81,17 @@
         <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/echeance-moyenne.html"/>
     </url>
 
+    <url>
+        <loc>https://verzugszinsrechner.ch/de/teilzahlungen.html</loc>
+        <lastmod>2026-08-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/teilzahlungen.html"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/paiements-partiels.html"/>
+    </url>
+    <url>
+        <loc>https://verzugszinsrechner.ch/fr/paiements-partiels.html</loc>
+        <lastmod>2026-08-17</lastmod><changefreq>monthly</changefreq><priority>0.9</priority>
+        <xhtml:link rel="alternate" hreflang="de" href="https://verzugszinsrechner.ch/de/teilzahlungen.html"/>
+        <xhtml:link rel="alternate" hreflang="fr" href="https://verzugszinsrechner.ch/fr/paiements-partiels.html"/>
+    </url>
+
 </urlset>

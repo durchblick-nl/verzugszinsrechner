@@ -73,6 +73,270 @@ function addCalendarDays(date, days) {
     return new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
 }
 
+function roundCHF(amount) {
+    return Math.round((amount + Number.EPSILON) * 100) / 100;
+}
+
+function addMonthsClamped(date, months) {
+    const targetYear = date.getFullYear();
+    const targetMonth = date.getMonth() + months;
+    const lastDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    return new Date(targetYear, targetMonth, Math.min(date.getDate(), lastDay));
+}
+
+function allocatePayment(balance, paymentAmount, allocationMode = 'costs-interest-principal') {
+    const order = allocationMode === 'principal-first'
+        ? ['principal', 'costs', 'interest']
+        : ['costs', 'interest', 'principal'];
+    const allocated = { costs: 0, interest: 0, principal: 0 };
+    let remainingPayment = roundCHF(paymentAmount);
+
+    for (const bucket of order) {
+        const amount = Math.min(remainingPayment, balance[bucket]);
+        allocated[bucket] = roundCHF(amount);
+        balance[bucket] = roundCHF(balance[bucket] - allocated[bucket]);
+        remainingPayment = roundCHF(remainingPayment - allocated[bucket]);
+    }
+
+    return {
+        allocatedCosts: allocated.costs,
+        allocatedInterest: allocated.interest,
+        allocatedPrincipal: allocated.principal,
+        overpayment: remainingPayment
+    };
+}
+
+function accrueInterest(principal, startDate, endDate, interestRate) {
+    if (principal <= 0 || startDate >= endDate) return { days: 0, interest: 0 };
+    const result = calculateDefaultInterest(principal, startDate, endDate, interestRate);
+    return { days: result.days, interest: result.interest };
+}
+
+function validatePaymentCalculationInput(input) {
+    if (!input || !Number.isFinite(input.principal) || input.principal <= 0) return 'Principal must be positive';
+    if (!(input.startDate instanceof Date) || Number.isNaN(input.startDate.getTime())) return 'A valid start date is required';
+    if (!Number.isFinite(input.interestRate) || input.interestRate < 0 || input.interestRate > 100) return 'Interest rate must be between 0 and 100';
+    if (!Number.isFinite(input.costs) || input.costs < 0) return 'Costs must be zero or positive';
+    if (!['costs-interest-principal', 'principal-first'].includes(input.allocationMode)) return 'Invalid allocation mode';
+    return null;
+}
+
+/**
+ * Book actual partial payments against costs, accrued interest and principal.
+ * The default order models Art. 85 OR. The alternative capital-first model is
+ * provided for an agreement or disputed ancillary claims (BGE 133 III 598).
+ */
+function calculatePaymentLedger(input) {
+    const validationError = validatePaymentCalculationInput(input);
+    if (validationError) return { error: validationError };
+    if (!(input.endDate instanceof Date) || Number.isNaN(input.endDate.getTime()) || input.endDate < input.startDate) {
+        return { error: 'Calculation date must be on or after the start date' };
+    }
+    if (!Array.isArray(input.payments)) return { error: 'Payments must be an array' };
+
+    const payments = input.payments.map((payment, index) => ({
+        index: index + 1,
+        amount: Number(payment.amount),
+        date: payment.date
+    }));
+    for (const payment of payments) {
+        if (!Number.isFinite(payment.amount) || payment.amount <= 0) return { error: 'Every payment must be positive' };
+        if (!(payment.date instanceof Date) || Number.isNaN(payment.date.getTime())) return { error: 'Every payment needs a valid date' };
+        if (payment.date < input.startDate || payment.date > input.endDate) return { error: 'Payment dates must lie within the calculation period' };
+    }
+    payments.sort((a, b) => a.date - b.date || a.index - b.index);
+
+    const balance = {
+        principal: roundCHF(input.principal),
+        interest: 0,
+        costs: roundCHF(input.costs)
+    };
+    const entries = [];
+    let cursor = input.startDate;
+    let totalInterestAccrued = 0;
+    let totalPayments = 0;
+    let totalOverpayment = 0;
+
+    for (const payment of payments) {
+        const openingPrincipal = balance.principal;
+        const period = accrueInterest(balance.principal, cursor, payment.date, input.interestRate);
+        balance.interest = roundCHF(balance.interest + period.interest);
+        totalInterestAccrued = roundCHF(totalInterestAccrued + period.interest);
+        const dueBeforePayment = roundCHF(balance.principal + balance.interest + balance.costs);
+        const allocation = allocatePayment(balance, payment.amount, input.allocationMode);
+        totalPayments = roundCHF(totalPayments + payment.amount);
+        totalOverpayment = roundCHF(totalOverpayment + allocation.overpayment);
+
+        entries.push({
+            number: entries.length + 1,
+            periodStart: cursor,
+            paymentDate: payment.date,
+            days: period.days,
+            openingPrincipal,
+            periodInterest: period.interest,
+            dueBeforePayment,
+            payment: roundCHF(payment.amount),
+            ...allocation,
+            closingCosts: balance.costs,
+            closingInterest: balance.interest,
+            closingPrincipal: balance.principal,
+            closingBalance: roundCHF(balance.costs + balance.interest + balance.principal)
+        });
+        cursor = payment.date;
+    }
+
+    const finalPeriod = accrueInterest(balance.principal, cursor, input.endDate, input.interestRate);
+    balance.interest = roundCHF(balance.interest + finalPeriod.interest);
+    totalInterestAccrued = roundCHF(totalInterestAccrued + finalPeriod.interest);
+
+    return {
+        type: 'payment-ledger',
+        principal: roundCHF(input.principal),
+        initialCosts: roundCHF(input.costs),
+        startDate: input.startDate,
+        endDate: input.endDate,
+        interestRate: input.interestRate,
+        allocationMode: input.allocationMode,
+        entries,
+        finalPeriod: {
+            startDate: cursor,
+            endDate: input.endDate,
+            days: finalPeriod.days,
+            openingPrincipal: balance.principal,
+            interest: finalPeriod.interest
+        },
+        totalInterestAccrued,
+        totalPayments,
+        totalOverpayment,
+        outstandingCosts: balance.costs,
+        outstandingInterest: balance.interest,
+        outstandingPrincipal: balance.principal,
+        outstandingTotal: roundCHF(balance.costs + balance.interest + balance.principal),
+        method: 'actual/actual-periodic-ledger'
+    };
+}
+
+function simulateInstallments(input, paymentAmount, installmentLimit, stopWhenPaid) {
+    const balance = {
+        principal: roundCHF(input.principal),
+        interest: 0,
+        costs: roundCHF(input.costs)
+    };
+    const entries = [];
+    let cursor = input.startDate;
+    let totalInterestAccrued = 0;
+    let totalPayments = 0;
+
+    for (let index = 0; index < installmentLimit; index++) {
+        const paymentDate = addMonthsClamped(input.firstPaymentDate, index);
+        const openingPrincipal = balance.principal;
+        const period = accrueInterest(balance.principal, cursor, paymentDate, input.interestRate);
+        balance.interest = roundCHF(balance.interest + period.interest);
+        totalInterestAccrued = roundCHF(totalInterestAccrued + period.interest);
+        const dueBeforePayment = roundCHF(balance.principal + balance.interest + balance.costs);
+        const actualPayment = roundCHF(Math.min(paymentAmount, dueBeforePayment));
+        const allocation = allocatePayment(balance, actualPayment, input.allocationMode);
+        totalPayments = roundCHF(totalPayments + actualPayment);
+
+        entries.push({
+            number: index + 1,
+            periodStart: cursor,
+            paymentDate,
+            days: period.days,
+            openingPrincipal,
+            periodInterest: period.interest,
+            dueBeforePayment,
+            scheduledPayment: roundCHF(paymentAmount),
+            payment: actualPayment,
+            ...allocation,
+            closingCosts: balance.costs,
+            closingInterest: balance.interest,
+            closingPrincipal: balance.principal,
+            closingBalance: roundCHF(balance.costs + balance.interest + balance.principal)
+        });
+        cursor = paymentDate;
+
+        if (entries[entries.length - 1].closingBalance <= 0) break;
+        if (!stopWhenPaid && entries.length >= installmentLimit) break;
+    }
+
+    return {
+        entries,
+        balance,
+        totalInterestAccrued,
+        totalPayments,
+        finalDate: entries.length ? entries[entries.length - 1].paymentDate : input.firstPaymentDate
+    };
+}
+
+/**
+ * Create a monthly installment forecast using the same allocation and
+ * Actual/Actual rules as the payment ledger.
+ */
+function calculateInstallmentPlan(input) {
+    const validationError = validatePaymentCalculationInput(input);
+    if (validationError) return { error: validationError };
+    if (!(input.firstPaymentDate instanceof Date) || Number.isNaN(input.firstPaymentDate.getTime()) || input.firstPaymentDate < input.startDate) {
+        return { error: 'First installment date must be on or after the start date' };
+    }
+    if (!['payment', 'duration'].includes(input.planType)) return { error: 'Invalid plan type' };
+
+    let paymentAmount;
+    let installmentLimit;
+    if (input.planType === 'payment') {
+        paymentAmount = Number(input.paymentAmount);
+        if (!Number.isFinite(paymentAmount) || paymentAmount <= 0) return { error: 'Installment amount must be positive' };
+        installmentLimit = 600;
+    } else {
+        installmentLimit = Number(input.installmentCount);
+        if (!Number.isInteger(installmentLimit) || installmentLimit < 1 || installmentLimit > 600) {
+            return { error: 'Installment count must be between 1 and 600' };
+        }
+
+        let low = 0;
+        let high = roundCHF(input.principal + input.costs + input.principal * (input.interestRate / 100) * (installmentLimit / 12 + 2) + 100);
+        while (simulateInstallments(input, high, installmentLimit, false).entries.at(-1).closingBalance > 0 && high < 1e12) {
+            high *= 2;
+        }
+        for (let iteration = 0; iteration < 60; iteration++) {
+            const middle = (low + high) / 2;
+            const simulation = simulateInstallments(input, middle, installmentLimit, false);
+            if (simulation.entries.at(-1).closingBalance > 0) low = middle;
+            else high = middle;
+        }
+        paymentAmount = Math.ceil(high * 100) / 100;
+    }
+
+    const simulation = simulateInstallments(input, paymentAmount, installmentLimit, input.planType === 'payment');
+    const finalBalance = simulation.entries.length ? simulation.entries.at(-1).closingBalance : Infinity;
+    if (finalBalance > 0) {
+        return {
+            error: input.planType === 'payment'
+                ? 'Installment is too low to repay the debt within 600 months'
+                : 'The selected duration cannot repay the debt'
+        };
+    }
+
+    return {
+        type: 'installment-plan',
+        planType: input.planType,
+        principal: roundCHF(input.principal),
+        initialCosts: roundCHF(input.costs),
+        startDate: input.startDate,
+        firstPaymentDate: input.firstPaymentDate,
+        interestRate: input.interestRate,
+        allocationMode: input.allocationMode,
+        paymentAmount: roundCHF(paymentAmount),
+        entries: simulation.entries,
+        installmentCount: simulation.entries.length,
+        finalDate: simulation.finalDate,
+        totalInterestAccrued: simulation.totalInterestAccrued,
+        totalPayments: simulation.totalPayments,
+        outstandingTotal: finalBalance,
+        method: 'monthly-actual/actual-installment-forecast'
+    };
+}
+
 /**
  * Calculate a weighted mean due date and compare it with the exact interest
  * obtained by calculating every claim separately.
@@ -231,6 +495,10 @@ if (typeof module !== 'undefined' && module.exports) {
         calculateActualActualYearFraction,
         daysBetweenCalendarDates,
         addCalendarDays,
+        addMonthsClamped,
+        allocatePayment,
+        calculatePaymentLedger,
+        calculateInstallmentPlan,
         calculateMeanDueDate,
         formatCHF,
         formatNumber,

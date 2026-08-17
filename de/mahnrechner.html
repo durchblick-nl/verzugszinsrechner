@@ -158,6 +158,7 @@
         <nav class="tool-nav">
             <a href="../de/">Verzugszinsrechner</a>
             <a href="../de/mittlerer-verfall.html">Mittlerer Verfall</a>
+            <a href="../de/teilzahlungen.html">Teilzahlungen</a>
             <a href="../de/mahnrechner.html" class="active">Mahnrechner</a>
         </nav>
 
@@ -397,27 +398,7 @@
         <p>Dieser Ausdruck dient nur zur Orientierung. Keine Rechtsberatung.</p>
     </div>
 
-    <div id="disclaimerModal" class="modal">
-        <div class="modal-content">
-            <h2>Rechtlicher Hinweis</h2>
-            <div class="disclaimer-text">
-                <p><strong>Haftungsausschluss und Nutzungsbedingungen</strong></p>
-                <p>Durchblick Consultancy BV stellt diesen Mahnrechner als unverbindliches Hilfsmittel zur Verfügung. Trotz sorgfältiger Entwicklung kann keine Gewähr für die Richtigkeit der Berechnungen übernommen werden.</p>
-
-                <p>Insbesondere wird darauf hingewiesen:</p>
-                <ul>
-                    <li>Der Rechner dient nur zur Orientierung und ersetzt keine Rechtsberatung.</li>
-                    <li>Mahngebühren müssen angemessen sein und können angefochten werden.</li>
-                    <li>Durchblick Consultancy BV übernimmt keine Haftung für Schäden aus der Nutzung.</li>
-                </ul>
-
-                <p>Mit der Nutzung akzeptieren Sie diese Bedingungen.</p>
-            </div>
-            <button onclick="acceptDisclaimer()" class="accept-button">
-                Ich habe den Hinweis gelesen und akzeptiere die Bedingungen
-            </button>
-        </div>
-    </div>
+    <div id="disclaimerModal" class="modal"><div class="modal-content"><h2>Rechtlicher Hinweis</h2><div class="disclaimer-text"><p><strong>Haftungsausschluss und Nutzungsbedingungen</strong></p><p>Durchblick Consultancy BV stellt diesen Verzugszinsrechner als unverbindliches Hilfsmittel zur Verfügung. Trotz sorgfältiger Entwicklung kann keine Gewähr für die Richtigkeit der Berechnungen übernommen werden.</p><p>Insbesondere wird darauf hingewiesen:</p><ul><li>Der Rechner dient nur zur Orientierung und ersetzt keine Rechtsberatung.</li><li>Für verbindliche Berechnungen konsultieren Sie einen Rechtsanwalt.</li><li>Durchblick Consultancy BV übernimmt keine Haftung für Schäden aus der Nutzung.</li></ul><p>Mit der Nutzung akzeptieren Sie diese Bedingungen.</p></div><button onclick="acceptDisclaimer()" class="accept-button">Ich habe den Hinweis gelesen und akzeptiere die Bedingungen</button></div></div>
 
     <script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
     <script src="../scripts/utils.js"></script>
@@ -633,18 +614,6 @@
                 printResult();
             }
         }
-
-        // Disclaimer modal
-        function acceptDisclaimer() {
-            document.getElementById('disclaimerModal').style.display = 'none';
-            localStorage.setItem('mahnrechner_disclaimer_accepted', 'true');
-        }
-
-        document.addEventListener('DOMContentLoaded', function() {
-            if (!localStorage.getItem('mahnrechner_disclaimer_accepted')) {
-                document.getElementById('disclaimerModal').style.display = 'flex';
-            }
-        });
 
         // Copy result to clipboard
         function copyMahnResult() {

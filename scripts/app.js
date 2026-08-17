@@ -49,11 +49,6 @@ document.addEventListener('DOMContentLoaded', function() {
         locale: locale
     });
 
-    // Show disclaimer
-    document.getElementById('disclaimerModal').style.display = 'block';
-    document.querySelector('.container').style.pointerEvents = 'none';
-    document.querySelector('.container').style.opacity = '0.5';
-
     // Format principal input on blur
     const principalInput = document.getElementById('principal');
     principalInput.addEventListener('blur', function() {
@@ -63,12 +58,6 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 });
-
-function acceptDisclaimer() {
-    document.getElementById('disclaimerModal').style.display = 'none';
-    document.querySelector('.container').style.pointerEvents = 'auto';
-    document.querySelector('.container').style.opacity = '1';
-}
 
 function toggleCustomRate() {
     const rateType = document.getElementById('rateType').value;

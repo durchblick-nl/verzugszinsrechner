@@ -263,6 +263,102 @@ const DarkMode = {
 };
 
 // ============================================
+// DOMAIN-WIDE LEGAL DISCLAIMER
+// ============================================
+
+const DomainDisclaimer = {
+    STORAGE_KEY: 'verzugszinsrechner_disclaimer_accepted_v1',
+    LEGACY_KEYS: ['mahnrechner_disclaimer_accepted'],
+
+    content(lang) {
+        if (lang === 'fr') {
+            return {
+                title: 'Avis juridique',
+                heading: "Exclusion de responsabilité et conditions d'utilisation",
+                introduction: "Durchblick Consultancy BV met ce calculateur d'intérêts moratoires à disposition en tant qu'outil indicatif sans engagement. Malgré un développement soigneux, aucune garantie ne peut être donnée quant à l'exactitude des calculs.",
+                notice: 'Il est notamment rappelé que :',
+                points: [
+                    "Le calculateur sert uniquement à titre indicatif et ne remplace pas un conseil juridique.",
+                    'Pour des calculs contraignants, consultez un avocat.',
+                    "Durchblick Consultancy BV décline toute responsabilité pour les dommages résultant de l'utilisation."
+                ],
+                acceptance: 'En utilisant ce calculateur, vous acceptez ces conditions.',
+                button: "J'ai lu l'avis et j'accepte les conditions"
+            };
+        }
+        return {
+            title: 'Rechtlicher Hinweis',
+            heading: 'Haftungsausschluss und Nutzungsbedingungen',
+            introduction: 'Durchblick Consultancy BV stellt diesen Verzugszinsrechner als unverbindliches Hilfsmittel zur Verfügung. Trotz sorgfältiger Entwicklung kann keine Gewähr für die Richtigkeit der Berechnungen übernommen werden.',
+            notice: 'Insbesondere wird darauf hingewiesen:',
+            points: [
+                'Der Rechner dient nur zur Orientierung und ersetzt keine Rechtsberatung.',
+                'Für verbindliche Berechnungen konsultieren Sie einen Rechtsanwalt.',
+                'Durchblick Consultancy BV übernimmt keine Haftung für Schäden aus der Nutzung.'
+            ],
+            acceptance: 'Mit der Nutzung akzeptieren Sie diese Bedingungen.',
+            button: 'Ich habe den Hinweis gelesen und akzeptiere die Bedingungen'
+        };
+    },
+
+    renderContent(modal) {
+        const content = this.content(document.documentElement.lang === 'fr' ? 'fr' : 'de');
+        modal.innerHTML = `
+            <div class="modal-content">
+                <h2>${content.title}</h2>
+                <div class="disclaimer-text">
+                    <p><strong>${content.heading}</strong></p>
+                    <p>${content.introduction}</p>
+                    <p>${content.notice}</p>
+                    <ul>${content.points.map(point => `<li>${point}</li>`).join('')}</ul>
+                    <p>${content.acceptance}</p>
+                </div>
+                <button type="button" onclick="acceptDisclaimer()" class="accept-button">${content.button}</button>
+            </div>`;
+    },
+
+    storageGet(key) {
+        try {
+            return window.localStorage.getItem(key);
+        } catch (error) {
+            return null;
+        }
+    },
+
+    storageSet(key, value) {
+        try {
+            window.localStorage.setItem(key, value);
+        } catch (error) {
+            // The modal can still be dismissed for this page if storage is blocked.
+        }
+    },
+
+    isAccepted() {
+        if (this.storageGet(this.STORAGE_KEY) === 'true') return true;
+        const acceptedLegacy = this.LEGACY_KEYS.some(key => this.storageGet(key) === 'true');
+        if (acceptedLegacy) this.storageSet(this.STORAGE_KEY, 'true');
+        return acceptedLegacy;
+    },
+
+    init() {
+        const modal = document.getElementById('disclaimerModal');
+        if (!modal) return;
+        this.renderContent(modal);
+        modal.style.display = this.isAccepted() ? 'none' : 'flex';
+    },
+
+    accept() {
+        this.storageSet(this.STORAGE_KEY, 'true');
+        const modal = document.getElementById('disclaimerModal');
+        if (modal) modal.style.display = 'none';
+    }
+};
+
+function acceptDisclaimer() {
+    DomainDisclaimer.accept();
+}
+
+// ============================================
 // SHARE URL
 // ============================================
 
@@ -314,7 +410,11 @@ const ShareUtils = {
 
 // Auto-initialize dark mode when script loads
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => DarkMode.init());
+    document.addEventListener('DOMContentLoaded', () => {
+        DarkMode.init();
+        DomainDisclaimer.init();
+    });
 } else {
     DarkMode.init();
+    DomainDisclaimer.init();
 }
